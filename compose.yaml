@@ -1,0 +1,32 @@
+services:
+  app:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql://lab:lab@db:5432/lab
+      OTEL_SERVICE_NAME: toko-app
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://monitoring:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_PYTHON_LOGGING_AUTO_INSTRUMENTATION_ENABLED: "true"
+    depends_on:
+      db:
+        condition: service_healthy
+      monitoring:
+        condition: service_started
+
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: lab
+      POSTGRES_PASSWORD: lab   # hanya untuk latihan lokal
+      POSTGRES_DB: lab
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lab"]
+      interval: 3s
+      retries: 10
+
+  monitoring:
+    image: grafana/otel-lgtm
+    ports:
+      - "3000:3000"

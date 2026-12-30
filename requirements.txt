@@ -1,0 +1,4 @@
+flask
+psycopg[binary]
+opentelemetry-distro
+opentelemetry-exporter-otlp
