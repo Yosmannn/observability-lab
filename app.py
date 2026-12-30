@@ -36,3 +36,8 @@ def lambat():
 def error():
     app.logger.error("Sengaja dibuat error")
     raise RuntimeError("Contoh error untuk latihan")
+
+@app.get("/orders")
+def orders():
+    rows = query("SELECT count(*), sum(total) FROM orders WHERE customer_id = 42")
+    return {"jumlah": rows[0][0], "total": rows[0][1]}

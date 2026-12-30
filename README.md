@@ -22,6 +22,7 @@ A small hands-on lab for investigating application performance with OpenTelemetr
 | `/produk` | Simple database query    |
 | `/lambat` | Slow request exercise    |
 | `/error`  | Intentional error        |
+| `/orders` | Missing index exercise   |
 
 ## Case study: slow endpoint
 
@@ -43,7 +44,40 @@ A small hands-on lab for investigating application performance with OpenTelemetr
 
 ![Trace after the fix](screenshots/after.png)
 
+## Case study: missing index
+
+### Setup
+
+Run `docker compose exec db psql -U lab -d lab`, then:
+
+```sql
+CREATE TABLE orders (id serial PRIMARY KEY, customer_id int, total int);
+INSERT INTO orders (customer_id, total)
+SELECT (random()*100000)::int, (random()*1000)::int
+FROM generate_series(1, 5000000);
+ANALYZE orders;
+```
+
+The `/orders` endpoint reads the orders of customer 42.
+
+**Symptom:** A query for one customer's orders scanned a table of 5 million rows.
+
+**Investigation:** I used `EXPLAIN ANALYZE`, which showed a Parallel Seq Scan.
+
+**Root cause:** No index on `orders.customer_id`.
+
+**Fix:** `CREATE INDEX idx_orders_customer_id ON orders (customer_id);`
+
+**Result:** Query execution time dropped from 91.6 ms to 2.8 ms (single runs on my PC).
+
+### Before
+
+![Query plan before the index](screenshots/orders-before.png)
+
+### After
+
+![Query plan after the index](screenshots/orders-after.png)
+
 ## Next steps
 
-- Reproduce a slow query on a large table and fix it with an index.
 - Add database connection pooling and compare the results.
